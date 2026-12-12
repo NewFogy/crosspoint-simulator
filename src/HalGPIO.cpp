@@ -906,7 +906,8 @@ static bool buttonLevel(int button) {
 // What the firmware may not see: everything while masked, and on PaperDIY the
 // power button, which it reads through the click and hold calls instead.
 static bool hiddenFromFirmware(int button) {
-  return inputMasked || (BoardConfig::isPaperDiy() && button == HalGPIO::BTN_POWER);
+  return inputMasked ||
+         (BoardConfig::isPaperDiy() && button == HalGPIO::BTN_POWER);
 }
 
 static void trackPaperDiyPower(unsigned long now) {
@@ -927,12 +928,14 @@ static void trackPaperDiyPower(unsigned long now) {
 
 static void trackPaperDiyKey(int button, unsigned long now) {
   const bool down = buttonLevel(button);
-  const bool isHold = button == HalGPIO::BTN_BACK || button == HalGPIO::BTN_CONFIRM;
+  const bool isHold =
+      button == HalGPIO::BTN_BACK || button == HalGPIO::BTN_CONFIRM;
   if (down && !paperDiyKeyDown[button]) {
     paperDiyKeyStart[button] = now;
     paperDiyLongFired[button] = false;
     paperDiyFeedback.pressStarted = true;
-    if (isHold) paperDiyFeedback.holdReached = true;
+    if (isHold)
+      paperDiyFeedback.holdReached = true;
   }
   if (down && isHold && !paperDiyLongFired[button] &&
       now - paperDiyKeyStart[button] >= PAPERDIY_HOME_EXTRA_MS) {
@@ -984,7 +987,8 @@ bool HalGPIO::setStatusLed(bool on) {
     // Printed and kept like a firmware log line, so a script can WAIT on it.
     const char *line = on ? "[SIM] LED on\n" : "[SIM] LED off\n";
     std::fputs(line, stdout);
-    std::fflush(stdout); // the simulator exits with _exit(), which drops buffered output
+    std::fflush(stdout); // the simulator exits with _exit(), which drops
+                         // buffered output
     sim_log::write(line, std::strlen(line));
   }
   return true;

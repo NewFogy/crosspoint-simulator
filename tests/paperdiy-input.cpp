@@ -169,7 +169,8 @@ int main() {
   assert(fb.pressStarted && !fb.holdReached && !fb.longReached);
   until(5200);
   assert(!gpio.takeSideKeyFeedback().pressStarted);
-  // Back is already a hold, and Home follows a second later (BACK down 5300 to 6400).
+  // Back is already a hold, and Home follows a second later (BACK down 5300 to
+  // 6400).
   until(5350);
   fb = gpio.takeSideKeyFeedback();
   assert(fb.pressStarted && fb.holdReached && !fb.longReached);
