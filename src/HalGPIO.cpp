@@ -956,6 +956,7 @@ bool HalGPIO::setStatusLed(bool on) {
     // Printed and kept like a firmware log line, so a script can WAIT on it.
     const char *line = on ? "[SIM] LED on\n" : "[SIM] LED off\n";
     std::fputs(line, stdout);
+    std::fflush(stdout); // the simulator exits with _exit(), which drops buffered output
     sim_log::write(line, std::strlen(line));
   }
   return true;
