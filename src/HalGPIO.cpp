@@ -1158,7 +1158,12 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
   }
   return WakeupReason::Other;
 }
-bool HalGPIO::isUsbConnected() const { return true; }
+// USB power is present unless CROSSPOINT_SIM_USB=0, so a script can test the
+// battery-only paths (a low-battery warning, for one).
+bool HalGPIO::isUsbConnected() const {
+  const char *value = std::getenv("CROSSPOINT_SIM_USB");
+  return !(value && std::strcmp(value, "0") == 0);
+}
 bool HalGPIO::wasUsbStateChanged() const { return false; }
 void HalGPIO::startDeepSleep() {
   clearButtonState();
