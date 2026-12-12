@@ -433,6 +433,15 @@ void HalDisplay::begin() {
                             SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI |
                                 (windowBorderless() ? SDL_WINDOW_BORDERLESS : 0));
   sdl_renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+  if (!sdl_renderer) {
+    // A headless host (SDL_VIDEODRIVER=dummy on Linux) has no accelerated
+    // renderer.
+    sdl_renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+  }
+  if (!sdl_renderer) {
+    std::cerr << "[SIM] No SDL renderer, nothing will be drawn: "
+              << SDL_GetError() << std::endl;
+  }
 
   // Keep all rendering logic in logical (winW×winH) coordinates; SDL maps to
   // drawable pixels.

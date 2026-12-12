@@ -231,6 +231,8 @@ tests possible without desktop-control permissions:
 - `CROSSPOINT_SIM_SCREENSHOTS` saves BMP screenshots as
   `<milliseconds>:<path>`, separated by semicolons. Create the destination
   directory before running the simulator.
+- On a host with no display (`SDL_VIDEODRIVER=dummy`, as in CI) the simulator falls back to SDL's
+  software renderer, so screenshots still work and match a desktop run pixel for pixel.
 - `CROSSPOINT_SIM_WINDOW_SCALE=<0.25-8>` enlarges the window (e.g. `2`) without
   changing the panel resolution, touch coordinates or screenshots. Default 1.
 - `CROSSPOINT_SIM_WINDOW_POS=<x>,<y>` places the window on the desktop
