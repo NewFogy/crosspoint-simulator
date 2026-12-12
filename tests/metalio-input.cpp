@@ -33,6 +33,7 @@ namespace sim_log {
 bool findSince(unsigned long, const std::regex &, std::string *) {
   return false;
 }
+void write(const char *, size_t) {}
 } // namespace sim_log
 
 void scheduleSimulatorScreenshot(const std::string &) {}

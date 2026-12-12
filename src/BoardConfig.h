@@ -377,15 +377,16 @@ inline constexpr BoardProfile PAPER_MONO = {Board::PaperMono,
                                             480,
                                             {TouchController::Ft6336u}};
 
-// M5Stack PaperDIY K159: ED047TC1 960x540 parallel panel, two side keys (A =
-// GPIO4 = up, B = GPIO3 = down) and a PMIC power button, no touch, RTC or
-// frontlight. Mirrors the SDK profile "m5stack_paperdiy".
+// M5Stack PaperDIY K159: ED047TC1 960x540 parallel panel, two side keys and a PMIC
+// power button, no touch, RTC or frontlight. Mirrors the SDK profile
+// "m5stack_paperdiy", including its 180 degree flip: the power button is at the
+// top, so B = GPIO3 is up and A = GPIO4 is down.
 inline constexpr BoardProfile PAPER_DIY = {Board::PaperDiy,
                                            "m5stack_paperdiy",
                                            InputStyle::DigitalTwoButton,
                                            DisplayController::LgfxEpd,
                                            0,
-                                           {4, 3, -1, -1, -1},
+                                           {3, 4, -1, -1, -1},
                                            {},
                                            960,
                                            540};

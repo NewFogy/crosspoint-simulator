@@ -71,6 +71,20 @@ public:
   unsigned long getHeldTime() const;
   unsigned long getPowerButtonHeldTime() const;
   bool rawInputActive();
+
+  // PaperDIY power button, key feedback and status LED. Other boards report
+  // nothing and have no LED. See the firmware's lib/hal/HalGPIO.h.
+  struct KeyFeedback {
+    bool pressStarted = false;
+    bool holdReached = false;
+    bool longReached = false;
+  };
+  KeyFeedback takeSideKeyFeedback();
+  bool wasPowerClicked() const;
+  bool isPowerButtonDown() const;
+  bool takePowerHoldReached();
+  void setInputMasked(bool masked);
+  bool setStatusLed(bool on);
   // The simulator has no touch controller interrupt line to wait on.
   bool consumeTouchEdge() { return false; }
   bool wasCapacitivePagePressed() const;

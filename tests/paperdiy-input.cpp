@@ -27,12 +27,16 @@ void setExitCode(int) {}
 
 static int presses[7] = {};
 static int clicks = 0;
+static int maskedLeaks = 0;
+static bool masking = false;
 static void frame() {
   gpio.beginFrame();
   gpio.update();
   for (int i = 0; i < 7; ++i)
     presses[i] += gpio.wasPressed(i);
   clicks += gpio.wasPowerClicked();
+  if (masking)
+    maskedLeaks += gpio.wasAnyPressed() + gpio.wasAnyReleased();
   assert(!gpio.wasCapacitivePagePressed());
 }
 static void until(unsigned long time) {
@@ -63,7 +67,9 @@ int main() {
   // Left, Right and Home are not scripted on purpose: the board has no such
   // keys.
   setenv("CROSSPOINT_SIM_INPUT_SCRIPT",
-         "20:BACK;120:ENTER;220:UP;320:DOWN;420:LEFT;520:RIGHT;620:POWER", 1);
+         "20:BACK;120:ENTER;220:UP;320:DOWN;420:LEFT;520:RIGHT;620:POWER;"
+         "900:P:200;1500:P:3100;5000:UP:100;5300:BACK:1100;6600:DOWN:100;"
+         "6900:DOWN:100", 1);
   gpio.begin();
   halClock.begin();
   halTiltSensor.begin();
@@ -137,51 +143,52 @@ int main() {
   mouse(SDL_MOUSEBUTTONUP, 100, 100);
   assert(!gpio.wasTouchTap(x, y));
 
-  // A short press is one click, on release.
-  const int clicksBefore = clicks;
-  key(SDL_SCANCODE_P, true);
-  assert(gpio.isPowerButtonDown() && clicks == clicksBefore);
-  until(millis() + 200);
-  key(SDL_SCANCODE_P, false);
-  assert(clicks == clicksBefore + 1 && !gpio.isPowerButtonDown());
+  // A short press is one click, on release (script: P down 900 to 1100).
+  until(1000);
+  assert(gpio.isPowerButtonDown() && clicks == 1);
+  until(1200);
+  assert(clicks == 2 && !gpio.isPowerButtonDown());
   assert(!gpio.takePowerHoldReached());
 
-  // A 3 second hold asks for sleep once, and letting go is not a click.
-  key(SDL_SCANCODE_P, true);
-  until(millis() + 2900);
+  // A 3 second hold asks for sleep once, and letting go is not a click
+  // (script: P down 1500 to 4600).
+  until(4400);
   assert(!gpio.takePowerHoldReached());
-  until(millis() + 300);
+  until(4700);
   assert(gpio.takePowerHoldReached() && !gpio.takePowerHoldReached());
-  key(SDL_SCANCODE_P, false);
-  assert(clicks == clicksBefore + 1);
+  assert(clicks == 2 && !gpio.isPowerButtonDown());
 
-  // Side key feedback: a tap starts a press, and Back/Confirm are already holds.
+  // Side key feedback: a tap starts a press (script: UP down 5000 to 5100).
   gpio.takeSideKeyFeedback();
-  key(SDL_SCANCODE_UP, true);
+  until(5050);
   HalGPIO::KeyFeedback fb = gpio.takeSideKeyFeedback();
   assert(fb.pressStarted && !fb.holdReached && !fb.longReached);
-  key(SDL_SCANCODE_UP, false);
+  until(5200);
   assert(!gpio.takeSideKeyFeedback().pressStarted);
-  key(SDL_SCANCODE_ESCAPE, true);
+  // Back is already a hold, and Home follows a second later (BACK down 5300 to 6400).
+  until(5350);
   fb = gpio.takeSideKeyFeedback();
   assert(fb.pressStarted && fb.holdReached && !fb.longReached);
-  until(millis() + 1100);
+  until(6350);
   fb = gpio.takeSideKeyFeedback();
   assert(fb.longReached && !fb.pressStarted);
-  key(SDL_SCANCODE_ESCAPE, false);
 
-  // A masked board hides every key from the firmware but still reports the raw press.
+  // A masked board hides every key from the firmware but still reports the raw
+  // press (script: DOWN down 6600 to 6700, then again 6900 to 7000).
+  until(6550);
   gpio.setInputMasked(true);
-  key(SDL_SCANCODE_DOWN, true);
-  assert(!gpio.isPressed(HalGPIO::BTN_DOWN) &&
-         !gpio.wasPressed(HalGPIO::BTN_DOWN) && !gpio.wasAnyPressed());
+  masking = true;
+  until(6650);
+  assert(!gpio.isPressed(HalGPIO::BTN_DOWN) && maskedLeaks == 0);
   assert(gpio.takeSideKeyFeedback().pressStarted);
-  key(SDL_SCANCODE_DOWN, false);
-  assert(!gpio.wasReleased(HalGPIO::BTN_DOWN) && !gpio.wasAnyReleased());
+  until(6800);
+  assert(maskedLeaks == 0 && presses[HalGPIO::BTN_DOWN] == 1);
   gpio.setInputMasked(false);
-  key(SDL_SCANCODE_DOWN, true);
-  assert(gpio.isPressed(HalGPIO::BTN_DOWN) && gpio.wasPressed(HalGPIO::BTN_DOWN));
-  key(SDL_SCANCODE_DOWN, false);
+  masking = false;
+  until(6950);
+  assert(gpio.isPressed(HalGPIO::BTN_DOWN));
+  until(7100);
+  assert(presses[HalGPIO::BTN_DOWN] == 2);
 
   // The status LED exists on this board.
   assert(gpio.setStatusLed(true) && gpio.setStatusLed(false));

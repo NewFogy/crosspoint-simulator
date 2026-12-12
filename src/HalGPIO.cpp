@@ -61,6 +61,27 @@ static bool releasedThisFrame[NUM_BUTTONS] = {};
 static unsigned long buttonPressTime[NUM_BUTTONS] = {};
 static bool syntheticButtonDown[NUM_BUTTONS] = {};
 static bool simulatorSleepRequested = false;
+
+// PaperDIY power button, key feedback and status LED. The firmware sees the
+// power button as a click or a sleep request, never as a logical key, and the
+// side keys can be hidden while the controls are locked. These mirror the
+// SDK's InputManager; the timings match the real board.
+static constexpr unsigned long PAPERDIY_POWER_HOLD_MS = 3000;
+// Back and Confirm are holds of the side keys; Home is a Back hold counted from
+// the moment Back starts.
+static constexpr unsigned long PAPERDIY_HOME_EXTRA_MS = 1000;
+static bool paperDiyPowerDown = false;
+static bool paperDiyHoldFired = false;
+static bool paperDiyHoldPending = false;
+static bool powerClickedThisFrame = false;
+static unsigned long paperDiyPowerStart = 0;
+static bool paperDiyKeyDown[NUM_BUTTONS] = {};
+static bool paperDiyLongFired[NUM_BUTTONS] = {};
+static unsigned long paperDiyKeyStart[NUM_BUTTONS] = {};
+static HalGPIO::KeyFeedback paperDiyFeedback;
+static bool inputMasked = false;
+static bool statusLedOn = false;
+static void updatePaperDiyControls();
 static bool coverButtonDown[NUM_BUTTONS] = {};
 static bool capacitivePagePressedThisFrame = false;
 
@@ -322,6 +343,8 @@ bool parseTouchSpec(const std::string &detail, float &x1, float &y1, float &x2,
 
 void requestSimulatorSleep() {
   simulatorSleepRequested = true;
+  // On PaperDIY a sleep request is a power hold.
+  paperDiyHoldPending = true;
   // Current CrossPoint firmware sleeps on a held physical power button. Keep
   // the compatibility latch above for older consumers, and also drive the
   // current public HalGPIO state so the S shortcut follows the real firmware
@@ -742,6 +765,7 @@ void HalGPIO::beginFrame() {
     releasedThisFrame[i] = false;
   }
   capacitivePagePressedThisFrame = false;
+  powerClickedThisFrame = false;
   touchState.pressedThisFrame = false;
   touchState.releasedThisFrame = false;
   touchState.activityThisFrame = false;
@@ -839,16 +863,108 @@ void HalGPIO::update() {
     }
   }
   processSyntheticEvents();
+  updatePaperDiyControls();
   updateTouchHold();
   updateHomeKeyHold();
 }
 
-bool HalGPIO::isPressed(uint8_t buttonIndex) const {
-  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex))
+// The physical level of a key, whatever the firmware is allowed to see.
+static bool buttonLevel(int button) {
+  if (button < 0 || button >= NUM_BUTTONS || !buttonAvailable(button))
     return false;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
-  return state[buttonScancode[buttonIndex]] ||
-         syntheticButtonDown[buttonIndex] || coverButtonDown[buttonIndex];
+  return state[buttonScancode[button]] || syntheticButtonDown[button] ||
+         coverButtonDown[button];
+}
+
+// What the firmware may not see: everything while masked, and on PaperDIY the
+// power button, which it reads through the click and hold calls instead.
+static bool hiddenFromFirmware(int button) {
+  return inputMasked || (BoardConfig::isPaperDiy() && button == HalGPIO::BTN_POWER);
+}
+
+static void trackPaperDiyPower(unsigned long now) {
+  const bool power = buttonLevel(HalGPIO::BTN_POWER);
+  if (power && !paperDiyPowerDown) {
+    paperDiyPowerStart = now;
+    paperDiyHoldFired = false;
+  }
+  if (power && !paperDiyHoldFired &&
+      now - paperDiyPowerStart >= PAPERDIY_POWER_HOLD_MS) {
+    paperDiyHoldFired = true;
+    paperDiyHoldPending = true;
+  }
+  if (!power && paperDiyPowerDown && !paperDiyHoldFired)
+    powerClickedThisFrame = true;
+  paperDiyPowerDown = power;
+}
+
+static void trackPaperDiyKey(int button, unsigned long now) {
+  const bool down = buttonLevel(button);
+  const bool isHold = button == HalGPIO::BTN_BACK || button == HalGPIO::BTN_CONFIRM;
+  if (down && !paperDiyKeyDown[button]) {
+    paperDiyKeyStart[button] = now;
+    paperDiyLongFired[button] = false;
+    paperDiyFeedback.pressStarted = true;
+    if (isHold) paperDiyFeedback.holdReached = true;
+  }
+  if (down && isHold && !paperDiyLongFired[button] &&
+      now - paperDiyKeyStart[button] >= PAPERDIY_HOME_EXTRA_MS) {
+    paperDiyLongFired[button] = true;
+    paperDiyFeedback.longReached = true;
+  }
+  paperDiyKeyDown[button] = down;
+}
+
+static void updatePaperDiyControls() {
+  if (!BoardConfig::isPaperDiy())
+    return;
+  const unsigned long now = SDL_GetTicks();
+  trackPaperDiyPower(now);
+  for (int button : {HalGPIO::BTN_BACK, HalGPIO::BTN_CONFIRM, HalGPIO::BTN_UP,
+                     HalGPIO::BTN_DOWN})
+    trackPaperDiyKey(button, now);
+}
+
+HalGPIO::KeyFeedback HalGPIO::takeSideKeyFeedback() {
+  const KeyFeedback taken = paperDiyFeedback;
+  paperDiyFeedback = KeyFeedback();
+  return taken;
+}
+
+bool HalGPIO::wasPowerClicked() const {
+  return BoardConfig::isPaperDiy() && powerClickedThisFrame;
+}
+
+bool HalGPIO::isPowerButtonDown() const {
+  return BoardConfig::isPaperDiy() && paperDiyPowerDown;
+}
+
+bool HalGPIO::takePowerHoldReached() {
+  const bool pending = paperDiyHoldPending;
+  paperDiyHoldPending = false;
+  return pending;
+}
+
+void HalGPIO::setInputMasked(bool masked) { inputMasked = masked; }
+
+bool HalGPIO::setStatusLed(bool on) {
+  if (!BoardConfig::isPaperDiy())
+    return false;
+  if (on != statusLedOn) {
+    statusLedOn = on;
+    // Printed and kept like a firmware log line, so a script can WAIT on it.
+    const char *line = on ? "[SIM] LED on\n" : "[SIM] LED off\n";
+    std::fputs(line, stdout);
+    sim_log::write(line, std::strlen(line));
+  }
+  return true;
+}
+
+bool HalGPIO::isPressed(uint8_t buttonIndex) const {
+  if (hiddenFromFirmware(buttonIndex))
+    return false;
+  return buttonLevel(buttonIndex);
 }
 
 bool HalGPIO::rawInputActive() {
@@ -859,20 +975,22 @@ bool HalGPIO::rawInputActive() {
 }
 
 bool HalGPIO::wasPressed(uint8_t buttonIndex) const {
-  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex))
+  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex) ||
+      hiddenFromFirmware(buttonIndex))
     return false;
   return pressedThisFrame[buttonIndex];
 }
 
 bool HalGPIO::wasReleased(uint8_t buttonIndex) const {
-  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex))
+  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex) ||
+      hiddenFromFirmware(buttonIndex))
     return false;
   return releasedThisFrame[buttonIndex];
 }
 
 bool HalGPIO::wasAnyPressed() const {
   for (int i = 0; i < NUM_BUTTONS; i++) {
-    if (pressedThisFrame[i])
+    if (pressedThisFrame[i] && !hiddenFromFirmware(i))
       return true;
   }
   return false;
@@ -880,7 +998,7 @@ bool HalGPIO::wasAnyPressed() const {
 
 bool HalGPIO::wasAnyReleased() const {
   for (int i = 0; i < NUM_BUTTONS; i++) {
-    if (releasedThisFrame[i])
+    if (releasedThisFrame[i] && !hiddenFromFirmware(i))
       return true;
   }
   return false;
@@ -892,7 +1010,7 @@ unsigned long HalGPIO::getHeldTime() const {
   unsigned long maxHeld = 0;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
   for (int i = 0; i < NUM_BUTTONS; i++) {
-    if (buttonAvailable(i) &&
+    if (buttonAvailable(i) && !hiddenFromFirmware(i) &&
         (state[buttonScancode[i]] || syntheticButtonDown[i] ||
          coverButtonDown[i]) &&
         buttonPressTime[i] > 0) {
@@ -905,6 +1023,8 @@ unsigned long HalGPIO::getHeldTime() const {
 }
 
 unsigned long HalGPIO::getPowerButtonHeldTime() const {
+  if (hiddenFromFirmware(BTN_POWER))
+    return 0;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
   if ((!state[buttonScancode[BTN_POWER]] && !syntheticButtonDown[BTN_POWER]) ||
       buttonPressTime[BTN_POWER] == 0)
