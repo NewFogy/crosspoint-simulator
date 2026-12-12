@@ -359,6 +359,8 @@ const char* HalDisplay::controllerName() const {
       return "UC8279";
     case BoardConfig::DisplayController::Epdiy:
       return "EPDiy";
+    case BoardConfig::DisplayController::LgfxEpd:
+      return "ED047TC1";
     case BoardConfig::DisplayController::SSD1677:
     default:
       return "SSD1677";
@@ -375,6 +377,9 @@ static constexpr const char *WINDOW_TITLE =
 #elif defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
 static constexpr const char *WINDOW_TITLE =
     "Simulator - Metalio E-Ink 4 Plus (EPDiy)";
+#elif defined(SIMULATOR_DEVICE_PAPERDIY)
+static constexpr const char *WINDOW_TITLE =
+    "Simulator - M5Stack PaperDIY (ED047TC1)";
 #elif defined(SIMULATOR_DEVICE_PAPERMONO)
 static constexpr const char *WINDOW_TITLE =
     "Simulator - M5Stack PaperMono (SSD1677)";

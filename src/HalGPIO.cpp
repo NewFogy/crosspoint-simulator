@@ -332,6 +332,11 @@ void requestSimulatorSleep() {
 }
 
 bool buttonAvailable(int button) {
+  // Two side keys and a power button: Up/Down are taps, Back/Confirm are holds
+  // of the same keys, and the pair held together is Power. There is no
+  // left/right key.
+  if (BoardConfig::isPaperDiy())
+    return button != HalGPIO::BTN_LEFT && button != HalGPIO::BTN_RIGHT;
   if (BoardConfig::isPicco())
     return button == HalGPIO::BTN_CONFIRM || button == HalGPIO::BTN_POWER ||
            button == HalGPIO::BTN_UP || button == HalGPIO::BTN_DOWN;
@@ -678,6 +683,9 @@ void HalGPIO::begin() {
 #elif defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
   _deviceType = DeviceType::X4;
   BoardConfig::selectDevice(BoardConfig::Board::MetalioEInk4Plus);
+#elif defined(SIMULATOR_DEVICE_PAPERDIY)
+  _deviceType = DeviceType::X4;
+  BoardConfig::selectDevice(BoardConfig::Board::PaperDiy);
 #elif defined(SIMULATOR_DEVICE_PAPERMONO)
   _deviceType = DeviceType::X4;
   BoardConfig::selectDevice(BoardConfig::Board::PaperMono);
@@ -1069,6 +1077,6 @@ void HalGPIO::startDeepSleep() {
     SDL_Delay(10);
   }
 }
-bool HalGPIO::verifyPowerButtonWakeup() { return true; }
+bool HalGPIO::verifyPowerButtonWakeup(unsigned long) { return true; }
 
 HalGPIO gpio;

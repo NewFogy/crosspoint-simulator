@@ -95,6 +95,15 @@ public:
   void returnFrameBufferStorage();
 
   // Runtime geometry passthrough
+  // The four image gray levels the simulator draws: black, dark, light, white.
+  void imageGrayLevels(uint8_t levels[4]) const {
+    levels[0] = 0;
+    levels[1] = 85;
+    levels[2] = 170;
+    levels[3] = 255;
+  }
+  // The VCOM measurement and panel supply exist only on the device.
+  void refreshVcom() {}
   uint16_t getDisplayWidth() const;
   uint16_t getDisplayHeight() const;
   uint16_t getDisplayWidthBytes() const;

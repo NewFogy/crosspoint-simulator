@@ -16,6 +16,8 @@ class HalClock {
   void begin();
   bool isAvailable() const { return _available; }
   void setTimezone(const char *posixTz);
+  // Current UTC epoch. False when the board has no RTC, like the firmware.
+  bool utcNow(time_t &out) const;
   bool localTime(struct tm &out) const;
   bool getTime(uint8_t& hour, uint8_t& minute) const;
   bool getDateTime(uint16_t& year, uint8_t& month, uint8_t& day, uint8_t& hour, uint8_t& minute) const;

@@ -30,6 +30,9 @@ public:
 #elif defined(SIMULATOR_DEVICE_EEGO_A4)
   static constexpr uint16_t DISPLAY_WIDTH = 768;
   static constexpr uint16_t DISPLAY_HEIGHT = 552;
+#elif defined(SIMULATOR_DEVICE_PAPERDIY)
+  static constexpr uint16_t DISPLAY_WIDTH = 960;
+  static constexpr uint16_t DISPLAY_HEIGHT = 540;
 #elif defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
   static constexpr uint16_t DISPLAY_WIDTH = 1216;
   static constexpr uint16_t DISPLAY_HEIGHT = 684;

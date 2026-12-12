@@ -71,6 +71,8 @@ public:
   unsigned long getHeldTime() const;
   unsigned long getPowerButtonHeldTime() const;
   bool rawInputActive();
+  // The simulator has no touch controller interrupt line to wait on.
+  bool consumeTouchEdge() { return false; }
   bool wasCapacitivePagePressed() const;
   bool isCapacitivePagePressed(uint8_t buttonIndex) const;
   bool hasTouch() const;
@@ -110,14 +112,15 @@ public:
 
   // Verify power button was held long enough after wakeup.
   // The host wake path is synthetic, so verification always succeeds.
-  bool verifyPowerButtonWakeup();
+  bool verifyPowerButtonWakeup(unsigned long minimumHoldMs);
   bool isPowerButtonPhysicallyPressed() const { return true; }
 
   // Check if USB is connected
   bool isUsbConnected() const;
   bool coldBootImpliesPowerButton() const {
     return isXteinkDevice() || BoardConfig::isPaperMono() ||
-           BoardConfig::isSticky() || BoardConfig::isMetalioEInk4();
+           BoardConfig::isPaperDiy() || BoardConfig::isSticky() ||
+           BoardConfig::isMetalioEInk4();
   }
 
   // Returns true once per edge (plug or unplug) since the last update()
