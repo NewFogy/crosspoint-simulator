@@ -65,6 +65,7 @@ The simulator is a collection of host-side reimplementations of the firmware's h
 `SIMULATOR_DEVICE_X4_CLASSIC` for X4 Classic,
 `SIMULATOR_DEVICE_STICKY` for Seeed Sticky, or
 `SIMULATOR_DEVICE_PAPERMONO` for M5Stack PaperMono, or
+`SIMULATOR_DEVICE_PAPERDIY` for M5Stack PaperDIY (960x540, two keys, no touch), or
 `SIMULATOR_DEVICE_METALIO_EINK4` for Metalio E-Ink 4, or
 `SIMULATOR_DEVICE_METALIO_EINK4_PLUS` for Metalio E-Ink 4 Plus, or
 `SIMULATOR_DEVICE_EEGO_A4` for EEGO A4, or `SIMULATOR_DEVICE_PICCO` for Picco.

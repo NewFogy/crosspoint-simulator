@@ -69,6 +69,9 @@ these flags:
   SSD1677 profile. It exposes FT6336-compatible touch and swipe input, the RTC,
   and single-channel frontlight state without a Home key or color-temperature
   control.
+- `-DSIMULATOR_DEVICE_PAPERDIY` selects the M5Stack PaperDIY's 960x540 profile
+  with two side keys and a power button (no touch, RTC, tilt or frontlight).
+  See [the profile notes](docs/paperdiy.md).
 - `-DSIMULATOR_DEVICE_METALIO_EINK4` selects the Metalio E-Ink 4's 800x480
   SSD1677 profile with CST816S-compatible touch, cover Home-key input, RTC,
   tilt availability, and haptic settings. It has no frontlight. Return maps to
@@ -97,7 +100,7 @@ The sample PlatformIO files include ready-to-use environments for the original
 profiles plus `simulator_sticky`, `simulator_x3_uc8279`, `simulator_x4_uc8179`,
 `simulator_x4_uc8279`, `simulator_x4_pro_uc8179`, and
 `simulator_x4_pro_uc8279`, the three `simulator_x4_classic` controller
-variants, plus `simulator_papermono`, `simulator_metalio_eink4`,
+variants, plus `simulator_papermono`, `simulator_paperdiy`, `simulator_metalio_eink4`,
 `simulator_metalio_eink4_plus`, `simulator_eego_a4`,
 `simulator_eego_a4_no_frontlight` and `simulator_picco`. The UC8279
 X4 Pro path mirrors current FreeInk SDK support but remains pending validation on physical UC8279 X4 Pro
