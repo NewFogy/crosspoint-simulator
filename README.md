@@ -236,6 +236,9 @@ tests possible without desktop-control permissions:
   logical key. Back and Confirm already stand for the held side keys, so they report the
   hold mark at once. The status LED is reported as `[SIM] LED on` and `[SIM] LED off`
   lines so a script can wait on them.
+  A panel turn from the firmware's Screen orientation setting prints `[SIM] PANEL ROTATION n`
+  and turns the simulator picture; a key swap trades `UP`/`DOWN` and `BACK`/`ENTER`, so a
+  script names the physical keys.
 - `CROSSPOINT_SIM_SCREENSHOTS` saves BMP screenshots as
   `<milliseconds>:<path>`, separated by semicolons. Create the destination
   directory before running the simulator.
