@@ -58,9 +58,9 @@ static const SDL_Scancode buttonScancode[NUM_BUTTONS] = {
 
 static bool keysSwapped = false;
 
-// PaperDIY: the owner can trade which side key is "up" (and Back for Confirm, which are
-// holds of the same keys). The simulator's keys stand for the physical keys, so a swap
-// moves each one to the other's logical button.
+// PaperDIY: the owner can trade which side key is "up" (and Back for Confirm,
+// which are holds of the same keys). The simulator's keys stand for the
+// physical keys, so a swap moves each one to the other's logical button.
 static int swapIndex(int button) {
   if (!keysSwapped || !BoardConfig::isPaperDiy())
     return button;
@@ -899,8 +899,8 @@ static bool buttonLevel(int button) {
   if (button < 0 || button >= NUM_BUTTONS || !buttonAvailable(button))
     return false;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
-  return state[buttonScancode[swapIndex(button)]] || syntheticButtonDown[button] ||
-         coverButtonDown[button];
+  return state[buttonScancode[swapIndex(button)]] ||
+         syntheticButtonDown[button] || coverButtonDown[button];
 }
 
 // What the firmware may not see: everything while masked, and on PaperDIY the

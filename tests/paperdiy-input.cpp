@@ -69,7 +69,8 @@ int main() {
   setenv("CROSSPOINT_SIM_INPUT_SCRIPT",
          "20:BACK;120:ENTER;220:UP;320:DOWN;420:LEFT;520:RIGHT;620:POWER;"
          "900:P:200;1500:P:3100;5000:UP:100;5300:BACK:1100;6600:DOWN:100;"
-         "6900:DOWN:100;7400:UP:100;7700:BACK:100", 1);
+         "6900:DOWN:100;7400:UP:100;7700:BACK:100",
+         1);
   gpio.begin();
   halClock.begin();
   halTiltSensor.begin();
@@ -85,7 +86,8 @@ int main() {
          BoardConfig::DisplayController::LgfxEpd);
   assert(BoardConfig::ACTIVE.touch.controller ==
          BoardConfig::TouchController::None);
-  // The firmware reads the build default for the screen orientation from here too.
+  // The firmware reads the build default for the screen orientation from here
+  // too.
   assert(PAPERDIY_FLIPPED == 1);
   // The layout is turned 180 degrees from the factory one, as in the SDK.
   assert(BoardConfig::ACTIVE.input.up == 3 &&
@@ -192,8 +194,9 @@ int main() {
   until(7100);
   assert(presses[HalGPIO::BTN_DOWN] == 2);
 
-  // Swapped keys (the screen was turned): the top key stands for the other logical key,
-  // and a held key trades Back for Confirm. Script: UP tap at 7400, BACK tap at 7700.
+  // Swapped keys (the screen was turned): the top key stands for the other
+  // logical key, and a held key trades Back for Confirm. Script: UP tap at
+  // 7400, BACK tap at 7700.
   until(7350);
   gpio.setKeysSwapped(true);
   const int upBefore = presses[HalGPIO::BTN_UP];

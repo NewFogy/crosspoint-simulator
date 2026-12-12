@@ -562,8 +562,8 @@ void HalDisplay::presentIfNeeded() {
   }
   SDL_RenderClear(sdl_renderer);
 
-  // A PaperDIY panel turned by the owner (setPanelRotation) shows the whole picture
-  // turned; it adds to the orientation's own rotation below.
+  // A PaperDIY panel turned by the owner (setPanelRotation) shows the whole
+  // picture turned; it adds to the orientation's own rotation below.
   const double panelTurn = (panelRotation.load() % 4) * 90.0;
 
   // For portrait modes the landscape panel texture must be rotated to fill the
@@ -580,22 +580,22 @@ void HalDisplay::presentIfNeeded() {
     SDL_Rect dst = {(DISPLAY_HEIGHT - DISPLAY_WIDTH) / 2,
                     DISPLAY_WIDTH / 2 - DISPLAY_HEIGHT / 2, DISPLAY_WIDTH,
                     DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 90.0 + panelTurn, nullptr,
-                     SDL_FLIP_NONE);
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 90.0 + panelTurn,
+                     nullptr, SDL_FLIP_NONE);
     break;
   }
   case GfxRenderer::PortraitInverted: {
     SDL_Rect dst = {(DISPLAY_HEIGHT - DISPLAY_WIDTH) / 2,
                     DISPLAY_WIDTH / 2 - DISPLAY_HEIGHT / 2, DISPLAY_WIDTH,
                     DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, -90.0 + panelTurn, nullptr,
-                     SDL_FLIP_NONE);
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, -90.0 + panelTurn,
+                     nullptr, SDL_FLIP_NONE);
     break;
   }
   case GfxRenderer::LandscapeClockwise: {
     SDL_Rect dst = {0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 180.0 + panelTurn, nullptr,
-                     SDL_FLIP_NONE);
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 180.0 + panelTurn,
+                     nullptr, SDL_FLIP_NONE);
     break;
   }
   default: {
@@ -750,9 +750,11 @@ void HalDisplay::setPanelRotation(uint8_t quarterTurns) {
   panelRotation.store(quarterTurns % 4);
   // Printed and kept like a firmware log line, so a script can WAIT on it.
   char line[48];
-  const int length = std::snprintf(line, sizeof(line), "[SIM] PANEL ROTATION %u\n",
-                                   static_cast<unsigned>(quarterTurns % 4));
+  const int length =
+      std::snprintf(line, sizeof(line), "[SIM] PANEL ROTATION %u\n",
+                    static_cast<unsigned>(quarterTurns % 4));
   std::fputs(line, stdout);
-  std::fflush(stdout); // the simulator exits with _exit(), which drops buffered output
+  std::fflush(
+      stdout); // the simulator exits with _exit(), which drops buffered output
   sim_log::write(line, static_cast<size_t>(length));
 }
