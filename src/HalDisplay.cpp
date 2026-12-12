@@ -1,4 +1,5 @@
 #include "HalDisplay.h"
+#include "SimLog.h"
 #include "SimScreenText.h"
 
 #include <BoardConfig.h>
@@ -50,6 +51,7 @@ static int scaledSize(int logical) {
 static uint32_t
     pixelBuf[HalDisplay::DISPLAY_WIDTH * HalDisplay::DISPLAY_HEIGHT];
 static std::mutex pixelBufMutex;
+static std::atomic<int> panelRotation{0}; // quarter turns, see setPanelRotation
 static std::atomic<bool> pendingPresent{false};
 // Written by HalGPIO::update() (which owns SDL event polling); read by
 // shouldQuit().
@@ -560,6 +562,10 @@ void HalDisplay::presentIfNeeded() {
   }
   SDL_RenderClear(sdl_renderer);
 
+  // A PaperDIY panel turned by the owner (setPanelRotation) shows the whole picture
+  // turned; it adds to the orientation's own rotation below.
+  const double panelTurn = (panelRotation.load() % 4) * 90.0;
+
   // For portrait modes the landscape panel texture must be rotated to fill the
   // portrait window. SDL_RenderCopyEx rotates around the centre of dst, so dst
   // must stay landscape-oriented and be offset so its centre coincides with the
@@ -574,7 +580,7 @@ void HalDisplay::presentIfNeeded() {
     SDL_Rect dst = {(DISPLAY_HEIGHT - DISPLAY_WIDTH) / 2,
                     DISPLAY_WIDTH / 2 - DISPLAY_HEIGHT / 2, DISPLAY_WIDTH,
                     DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 90.0, nullptr,
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 90.0 + panelTurn, nullptr,
                      SDL_FLIP_NONE);
     break;
   }
@@ -582,19 +588,20 @@ void HalDisplay::presentIfNeeded() {
     SDL_Rect dst = {(DISPLAY_HEIGHT - DISPLAY_WIDTH) / 2,
                     DISPLAY_WIDTH / 2 - DISPLAY_HEIGHT / 2, DISPLAY_WIDTH,
                     DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, -90.0, nullptr,
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, -90.0 + panelTurn, nullptr,
                      SDL_FLIP_NONE);
     break;
   }
   case GfxRenderer::LandscapeClockwise: {
     SDL_Rect dst = {0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT};
-    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 180.0, nullptr,
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, 180.0 + panelTurn, nullptr,
                      SDL_FLIP_NONE);
     break;
   }
   default: {
     SDL_Rect dst = {0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT};
-    SDL_RenderCopy(sdl_renderer, texture, nullptr, &dst);
+    SDL_RenderCopyEx(sdl_renderer, texture, nullptr, &dst, panelTurn, nullptr,
+                     SDL_FLIP_NONE);
     break;
   }
   }
@@ -738,3 +745,14 @@ uint16_t HalDisplay::getDisplayWidthBytes() const {
 uint32_t HalDisplay::getBufferSize() const { return BUFFER_SIZE; }
 
 HalDisplay display;
+
+void HalDisplay::setPanelRotation(uint8_t quarterTurns) {
+  panelRotation.store(quarterTurns % 4);
+  // Printed and kept like a firmware log line, so a script can WAIT on it.
+  char line[48];
+  const int length = std::snprintf(line, sizeof(line), "[SIM] PANEL ROTATION %u\n",
+                                   static_cast<unsigned>(quarterTurns % 4));
+  std::fputs(line, stdout);
+  std::fflush(stdout); // the simulator exits with _exit(), which drops buffered output
+  sim_log::write(line, static_cast<size_t>(length));
+}

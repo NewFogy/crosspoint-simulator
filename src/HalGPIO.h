@@ -84,6 +84,8 @@ public:
   bool isPowerButtonDown() const;
   bool takePowerHoldReached();
   void setInputMasked(bool masked);
+  // PaperDIY: trades the top and bottom side keys (Up/Down and Back/Confirm).
+  void setKeysSwapped(bool swapped);
   bool setStatusLed(bool on);
   // The simulator has no touch controller interrupt line to wait on.
   bool consumeTouchEdge() { return false; }

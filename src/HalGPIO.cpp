@@ -56,6 +56,28 @@ static const SDL_Scancode buttonScancode[NUM_BUTTONS] = {
     SDL_SCANCODE_P,      // BTN_POWER
 };
 
+static bool keysSwapped = false;
+
+// PaperDIY: the owner can trade which side key is "up" (and Back for Confirm, which are
+// holds of the same keys). The simulator's keys stand for the physical keys, so a swap
+// moves each one to the other's logical button.
+static int swapIndex(int button) {
+  if (!keysSwapped || !BoardConfig::isPaperDiy())
+    return button;
+  switch (button) {
+  case HalGPIO::BTN_UP:
+    return HalGPIO::BTN_DOWN;
+  case HalGPIO::BTN_DOWN:
+    return HalGPIO::BTN_UP;
+  case HalGPIO::BTN_BACK:
+    return HalGPIO::BTN_CONFIRM;
+  case HalGPIO::BTN_CONFIRM:
+    return HalGPIO::BTN_BACK;
+  default:
+    return button;
+  }
+}
+
 static bool pressedThisFrame[NUM_BUTTONS] = {};
 static bool releasedThisFrame[NUM_BUTTONS] = {};
 static unsigned long buttonPressTime[NUM_BUTTONS] = {};
@@ -596,25 +618,29 @@ void processSyntheticEvents() {
       break;
     }
     switch (event.action) {
-    case SyntheticAction::KeyDown:
-      if (!buttonAvailable(event.button))
+    case SyntheticAction::KeyDown: {
+      const int button = swapIndex(event.button);
+      if (!buttonAvailable(button))
         break;
       // Held-time calculations use SDL_GetTicks() for real keyboard events;
       // synthetic presses must use the same clock origin to avoid unsigned
       // underflow being mistaken for an immediate long press.
-      if (!coverButtonDown[event.button]) {
-        pressedThisFrame[event.button] = true;
-        buttonPressTime[event.button] = SDL_GetTicks();
+      if (!coverButtonDown[button]) {
+        pressedThisFrame[button] = true;
+        buttonPressTime[button] = SDL_GetTicks();
       }
-      syntheticButtonDown[event.button] = true;
+      syntheticButtonDown[button] = true;
       break;
-    case SyntheticAction::KeyUp:
-      if (!buttonAvailable(event.button))
+    }
+    case SyntheticAction::KeyUp: {
+      const int button = swapIndex(event.button);
+      if (!buttonAvailable(button))
         break;
-      if (!coverButtonDown[event.button])
-        releasedThisFrame[event.button] = true;
-      syntheticButtonDown[event.button] = false;
+      if (!coverButtonDown[button])
+        releasedThisFrame[button] = true;
+      syntheticButtonDown[button] = false;
       break;
+    }
     case SyntheticAction::CoverDown:
       beginCoverButton(event.button);
       break;
@@ -811,7 +837,7 @@ void HalGPIO::update() {
         requestSimulatorSleep();
         continue;
       }
-      int btn = scancodeToButton(e.key.keysym.scancode);
+      int btn = swapIndex(scancodeToButton(e.key.keysym.scancode));
       if (btn >= 0 && buttonAvailable(btn)) {
         if (!coverButtonDown[btn]) {
           pressedThisFrame[btn] = true;
@@ -829,7 +855,7 @@ void HalGPIO::update() {
         endHomeKey();
         continue;
       }
-      int btn = scancodeToButton(e.key.keysym.scancode);
+      int btn = swapIndex(scancodeToButton(e.key.keysym.scancode));
       if (btn >= 0 && buttonAvailable(btn)) {
         if (!coverButtonDown[btn])
           releasedThisFrame[btn] = true;
@@ -873,7 +899,7 @@ static bool buttonLevel(int button) {
   if (button < 0 || button >= NUM_BUTTONS || !buttonAvailable(button))
     return false;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
-  return state[buttonScancode[button]] || syntheticButtonDown[button] ||
+  return state[buttonScancode[swapIndex(button)]] || syntheticButtonDown[button] ||
          coverButtonDown[button];
 }
 
@@ -948,6 +974,8 @@ bool HalGPIO::takePowerHoldReached() {
 
 void HalGPIO::setInputMasked(bool masked) { inputMasked = masked; }
 
+void HalGPIO::setKeysSwapped(bool swapped) { keysSwapped = swapped; }
+
 bool HalGPIO::setStatusLed(bool on) {
   if (!BoardConfig::isPaperDiy())
     return false;
@@ -1012,7 +1040,7 @@ unsigned long HalGPIO::getHeldTime() const {
   const uint8_t *state = SDL_GetKeyboardState(NULL);
   for (int i = 0; i < NUM_BUTTONS; i++) {
     if (buttonAvailable(i) && !hiddenFromFirmware(i) &&
-        (state[buttonScancode[i]] || syntheticButtonDown[i] ||
+        (state[buttonScancode[swapIndex(i)]] || syntheticButtonDown[i] ||
          coverButtonDown[i]) &&
         buttonPressTime[i] > 0) {
       unsigned long held = now - buttonPressTime[i];

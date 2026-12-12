@@ -104,6 +104,8 @@ public:
   }
   // The VCOM measurement and panel supply exist only on the device.
   void refreshVcom() {}
+  // PaperDIY: turns the whole picture in quarter turns. The caller redraws.
+  void setPanelRotation(uint8_t quarterTurns);
   uint16_t getDisplayWidth() const;
   uint16_t getDisplayHeight() const;
   uint16_t getDisplayWidthBytes() const;
