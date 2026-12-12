@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  contracts-and-input:
+    name: Profile contract and native input tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install SDL2 and OpenSSL headers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libsdl2-dev libssl-dev
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Profile contract and invalid combinations
+        run: python3 tests/check-profile-selection.py
+
+      - name: Native input tests
+        run: |
+          for script in tests/run-*.sh; do
+            echo "== $script"
+            SDL_VIDEODRIVER=dummy sh "$script"
+          done
+
+  quality:
+    name: Attribution, commit messages and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install tools
+        run: python3 -m pip install -r requirements-quality.txt
+
+      - name: Guard script tests
+        run: python3 -m unittest discover -s tools/quality/tests -p 'test_*.py' -v
+
+      - name: Checks against the base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            base="origin/$BASE_REF"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            base="$BEFORE_SHA"
+          else
+            git fetch --no-tags origin main
+            base="origin/main"
+          fi
+          python3 tools/quality/check_no_ai_markers.py --base "$base"
+          python3 tools/quality/check_commit_msg.py --range "$base"
+          git clang-format --style=LLVM --diff "$base" | tee format.diff
+          test ! -s format.diff || grep -qE "did not modify any files|no modified files to format" format.diff
