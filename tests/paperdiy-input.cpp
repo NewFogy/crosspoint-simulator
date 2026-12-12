@@ -190,6 +190,15 @@ int main() {
   until(7100);
   assert(presses[HalGPIO::BTN_DOWN] == 2);
 
+  // USB power is present by default, and a script can take it away.
+  unsetenv("CROSSPOINT_SIM_USB");
+  assert(gpio.isUsbConnected());
+  setenv("CROSSPOINT_SIM_USB", "0", 1);
+  assert(!gpio.isUsbConnected());
+  setenv("CROSSPOINT_SIM_USB", "1", 1);
+  assert(gpio.isUsbConnected());
+  unsetenv("CROSSPOINT_SIM_USB");
+
   // The status LED exists on this board.
   assert(gpio.setStatusLed(true) && gpio.setStatusLed(false));
 
