@@ -225,16 +225,17 @@ tests possible without desktop-control permissions:
   also accepted for existing scripts. A scripted swipe moves the held contact
   along a straight line over its duration.
 - `CROSSPOINT_SIM_SD` sets the folder used as the SD card (default `./fs_`).
+  The firmware reopens the last book at boot, so start each scripted run with
+  a fresh folder (or a known `.crosspoint/state.json`) when the script
+  expects Home.
 - `CROSSPOINT_SIM_BATTERY=<0-100>` sets the battery level the firmware reads
   (default 100), and `CROSSPOINT_SIM_USB=0` removes USB power (default present).
   Together they exercise the paths that only run on a low battery.
 - On PaperDIY the power button is a click (`P`, released within 3 s) or a hold
-  (`P` for 3 s or more, which asks to sleep); the firmware never sees it as a
-  logical key. The status LED is reported as `[SIM] LED on` and `[SIM] LED off`
+  (`P` for 3 s or more, which asks to sleep, as does `S`); the firmware never sees it as a
+  logical key. Back and Confirm already stand for the held side keys, so they report the
+  hold mark at once. The status LED is reported as `[SIM] LED on` and `[SIM] LED off`
   lines so a script can wait on them.
-  The firmware reopens the last book at boot, so start each scripted run with
-  a fresh folder (or a known `.crosspoint/state.json`) when the script
-  expects Home.
 - `CROSSPOINT_SIM_SCREENSHOTS` saves BMP screenshots as
   `<milliseconds>:<path>`, separated by semicolons. Create the destination
   directory before running the simulator.
