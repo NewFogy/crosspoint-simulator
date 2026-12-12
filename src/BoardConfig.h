@@ -377,6 +377,12 @@ inline constexpr BoardProfile PAPER_MONO = {Board::PaperMono,
                                             480,
                                             {TouchController::Ft6336u}};
 
+// The SDK's build default for the PaperDIY layout (1 = the power button is at the top).
+// The firmware's screen orientation setting starts from it.
+#ifndef PAPERDIY_FLIPPED
+#define PAPERDIY_FLIPPED 1
+#endif
+
 // M5Stack PaperDIY K159: ED047TC1 960x540 parallel panel, two side keys and a PMIC
 // power button, no touch, RTC or frontlight. Mirrors the SDK profile
 // "m5stack_paperdiy", including its 180 degree flip: the power button is at the

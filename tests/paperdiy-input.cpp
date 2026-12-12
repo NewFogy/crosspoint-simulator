@@ -85,6 +85,8 @@ int main() {
          BoardConfig::DisplayController::LgfxEpd);
   assert(BoardConfig::ACTIVE.touch.controller ==
          BoardConfig::TouchController::None);
+  // The firmware reads the build default for the screen orientation from here too.
+  assert(PAPERDIY_FLIPPED == 1);
   // The layout is turned 180 degrees from the factory one, as in the SDK.
   assert(BoardConfig::ACTIVE.input.up == 3 &&
          BoardConfig::ACTIVE.input.down == 4);
