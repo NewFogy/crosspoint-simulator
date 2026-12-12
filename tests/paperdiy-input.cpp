@@ -26,11 +26,13 @@ void setExitCode(int) {}
 } // namespace SimulatorLifecycle
 
 static int presses[7] = {};
+static int clicks = 0;
 static void frame() {
   gpio.beginFrame();
   gpio.update();
   for (int i = 0; i < 7; ++i)
     presses[i] += gpio.wasPressed(i);
+  clicks += gpio.wasPowerClicked();
   assert(!gpio.wasCapacitivePagePressed());
 }
 static void until(unsigned long time) {
@@ -77,8 +79,9 @@ int main() {
          BoardConfig::DisplayController::LgfxEpd);
   assert(BoardConfig::ACTIVE.touch.controller ==
          BoardConfig::TouchController::None);
-  assert(BoardConfig::ACTIVE.input.up == 4 &&
-         BoardConfig::ACTIVE.input.down == 3);
+  // The layout is turned 180 degrees from the factory one, as in the SDK.
+  assert(BoardConfig::ACTIVE.input.up == 3 &&
+         BoardConfig::ACTIVE.input.down == 4);
   assert(!gpio.hasTouch() && !gpio.hasHomeKey() && !gpio.hasToggleSwitch());
   assert(!gpio.isXteinkDevice() && gpio.coldBootImpliesPowerButton());
 
@@ -108,12 +111,14 @@ int main() {
   until(340);
   assert(gpio.isPressed(HalGPIO::BTN_DOWN));
   until(640);
-  assert(gpio.isPressed(HalGPIO::BTN_POWER));
+  assert(gpio.isPowerButtonDown() && !gpio.isPressed(HalGPIO::BTN_POWER));
   until(760);
-  assert(!gpio.isPressed(HalGPIO::BTN_POWER));
+  assert(!gpio.isPowerButtonDown());
   for (int button : {HalGPIO::BTN_BACK, HalGPIO::BTN_CONFIRM, HalGPIO::BTN_UP,
-                     HalGPIO::BTN_DOWN, HalGPIO::BTN_POWER})
+                     HalGPIO::BTN_DOWN})
     assert(presses[button] == 1);
+  // The power button is not a logical key here: the firmware sees a click.
+  assert(presses[HalGPIO::BTN_POWER] == 0 && clicks == 1);
   for (int button : {HalGPIO::BTN_LEFT, HalGPIO::BTN_RIGHT})
     assert(presses[button] == 0 && !gpio.isPressed(button));
 
@@ -131,6 +136,55 @@ int main() {
   assert(!gpio.wasTouchDown(x, y));
   mouse(SDL_MOUSEBUTTONUP, 100, 100);
   assert(!gpio.wasTouchTap(x, y));
+
+  // A short press is one click, on release.
+  const int clicksBefore = clicks;
+  key(SDL_SCANCODE_P, true);
+  assert(gpio.isPowerButtonDown() && clicks == clicksBefore);
+  until(millis() + 200);
+  key(SDL_SCANCODE_P, false);
+  assert(clicks == clicksBefore + 1 && !gpio.isPowerButtonDown());
+  assert(!gpio.takePowerHoldReached());
+
+  // A 3 second hold asks for sleep once, and letting go is not a click.
+  key(SDL_SCANCODE_P, true);
+  until(millis() + 2900);
+  assert(!gpio.takePowerHoldReached());
+  until(millis() + 300);
+  assert(gpio.takePowerHoldReached() && !gpio.takePowerHoldReached());
+  key(SDL_SCANCODE_P, false);
+  assert(clicks == clicksBefore + 1);
+
+  // Side key feedback: a tap starts a press, and Back/Confirm are already holds.
+  gpio.takeSideKeyFeedback();
+  key(SDL_SCANCODE_UP, true);
+  HalGPIO::KeyFeedback fb = gpio.takeSideKeyFeedback();
+  assert(fb.pressStarted && !fb.holdReached && !fb.longReached);
+  key(SDL_SCANCODE_UP, false);
+  assert(!gpio.takeSideKeyFeedback().pressStarted);
+  key(SDL_SCANCODE_ESCAPE, true);
+  fb = gpio.takeSideKeyFeedback();
+  assert(fb.pressStarted && fb.holdReached && !fb.longReached);
+  until(millis() + 1100);
+  fb = gpio.takeSideKeyFeedback();
+  assert(fb.longReached && !fb.pressStarted);
+  key(SDL_SCANCODE_ESCAPE, false);
+
+  // A masked board hides every key from the firmware but still reports the raw press.
+  gpio.setInputMasked(true);
+  key(SDL_SCANCODE_DOWN, true);
+  assert(!gpio.isPressed(HalGPIO::BTN_DOWN) &&
+         !gpio.wasPressed(HalGPIO::BTN_DOWN) && !gpio.wasAnyPressed());
+  assert(gpio.takeSideKeyFeedback().pressStarted);
+  key(SDL_SCANCODE_DOWN, false);
+  assert(!gpio.wasReleased(HalGPIO::BTN_DOWN) && !gpio.wasAnyReleased());
+  gpio.setInputMasked(false);
+  key(SDL_SCANCODE_DOWN, true);
+  assert(gpio.isPressed(HalGPIO::BTN_DOWN) && gpio.wasPressed(HalGPIO::BTN_DOWN));
+  key(SDL_SCANCODE_DOWN, false);
+
+  // The status LED exists on this board.
+  assert(gpio.setStatusLed(true) && gpio.setStatusLed(false));
 
   SDL_Quit();
   std::puts(
