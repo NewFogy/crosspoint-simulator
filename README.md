@@ -229,6 +229,7 @@ tests possible without desktop-control permissions:
   a fresh folder (or a known `.crosspoint/state.json`) when the script
   expects Home.
 - `CROSSPOINT_SIM_BATTERY=<0-100>` sets the battery level the firmware reads
+- `CROSSPOINT_SIM_RANDOM_SEED=<number>` makes `esp_random()` repeat from run to run (a screenshot that shows a random value, such as the hotspot password, can then be compared with a stored image). Unset, it is truly random like the hardware.
   (default 100), and `CROSSPOINT_SIM_USB=0` removes USB power (default present).
   Together they exercise the paths that only run on a low battery.
 - On PaperDIY the power button is a click (`P`, released within 3 s) or a hold
