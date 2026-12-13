@@ -594,6 +594,12 @@ bool waitFinished(SyntheticEvent &event, unsigned long now) {
 void processSyntheticEvents() {
   initializeSyntheticEvents();
   const unsigned long now = millis();
+  // A key level is sampled once per pass of the firmware's main loop. After a
+  // long pass (a loaded machine) a press and its release can both be due at
+  // once; applying both would hide the press from the firmware, which a real
+  // key cannot do. So at most one press or release per button is applied per
+  // pass, the next waits.
+  bool edgeApplied[NUM_BUTTONS] = {};
   for (auto &event : syntheticEvents) {
     const long segmentStart = segmentStartMs[event.segment];
     if (event.handled || segmentStart < 0 ||
@@ -602,6 +608,15 @@ void processSyntheticEvents() {
     if (event.action == SyntheticAction::Wait) {
       event.handled = waitFinished(event, now);
       continue;
+    }
+    if (event.action == SyntheticAction::KeyDown ||
+        event.action == SyntheticAction::KeyUp) {
+      const int edgeButton = swapIndex(event.button);
+      if (edgeButton >= 0 && edgeButton < NUM_BUTTONS) {
+        if (edgeApplied[edgeButton])
+          continue;
+        edgeApplied[edgeButton] = true;
+      }
     }
     event.handled = true;
     switch (event.action) {
