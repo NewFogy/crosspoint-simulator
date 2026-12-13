@@ -210,11 +210,13 @@ public:
   void disconnect(bool wifioff = false, bool eraseap = false) {
     (void)eraseap;
     currentStatus = WL_DISCONNECTED;
-    if (wifioff)  // as on the device: disconnect(true) also switches the station radio off
+    if (wifioff) // as on the device: disconnect(true) also switches the station
+                 // radio off
       mode(WIFI_OFF);
   }
-  // Prints every change of mode, so end-to-end tests can see the radio go on and off (the device has no log
-  // for this, and the simulator has no radio to look at).
+  // Prints every change of mode, so end-to-end tests can see the radio go on
+  // and off (the device has no log for this, and the simulator has no radio to
+  // look at).
   bool mode(wifi_mode_t mode) {
     if (mode != currentMode)
       std::fprintf(stderr, "[SIM] WIFI mode %s\n",

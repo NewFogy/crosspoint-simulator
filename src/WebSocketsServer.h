@@ -31,11 +31,14 @@ public:
   void begin();
   void loop();
   template <typename T> void onEvent(T callback) { callback_ = callback; }
-  // Same contract as links2004/WebSockets: the validator sees every handshake header that the library does not
-  // consume itself; a handshake missing a listed ("mandatory") header, or one the validator refuses, is answered
-  // with 400 and closed.
+  // Same contract as links2004/WebSockets: the validator sees every handshake
+  // header that the library does not consume itself; a handshake missing a
+  // listed ("mandatory") header, or one the validator refuses, is answered with
+  // 400 and closed.
   using HeaderValidator = std::function<bool(String name, String value)>;
-  void onValidateHttpHeader(HeaderValidator validator, const char *mandatoryHeaders[], size_t mandatoryCount);
+  void onValidateHttpHeader(HeaderValidator validator,
+                            const char *mandatoryHeaders[],
+                            size_t mandatoryCount);
   void broadcastTXT(const String &txt);
   void broadcastTXT(const char *txt);
   void sendTXT(uint8_t num, const String &txt);
