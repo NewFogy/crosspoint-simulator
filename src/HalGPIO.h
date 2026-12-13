@@ -84,6 +84,7 @@ public:
   bool isPowerButtonDown() const;
   bool takePowerHoldReached();
   void setInputMasked(bool masked);
+  bool isInputMasked() const;
   // PaperDIY: trades the top and bottom side keys (Up/Down and Back/Confirm).
   void setKeysSwapped(bool swapped);
   bool setStatusLed(bool on);

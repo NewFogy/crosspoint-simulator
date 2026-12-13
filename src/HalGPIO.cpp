@@ -976,6 +976,7 @@ bool HalGPIO::takePowerHoldReached() {
 }
 
 void HalGPIO::setInputMasked(bool masked) { inputMasked = masked; }
+bool HalGPIO::isInputMasked() const { return inputMasked; }
 
 void HalGPIO::setKeysSwapped(bool swapped) { keysSwapped = swapped; }
 
