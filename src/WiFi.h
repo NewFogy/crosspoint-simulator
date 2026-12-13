@@ -3,6 +3,7 @@
 #include "WString.h"
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -207,11 +208,20 @@ public:
   }
   void persistent(bool) {}
   void disconnect(bool wifioff = false, bool eraseap = false) {
-    (void)wifioff;
     (void)eraseap;
     currentStatus = WL_DISCONNECTED;
+    if (wifioff)  // as on the device: disconnect(true) also switches the station radio off
+      mode(WIFI_OFF);
   }
+  // Prints every change of mode, so end-to-end tests can see the radio go on and off (the device has no log
+  // for this, and the simulator has no radio to look at).
   bool mode(wifi_mode_t mode) {
+    if (mode != currentMode)
+      std::fprintf(stderr, "[SIM] WIFI mode %s\n",
+                   mode == WIFI_OFF   ? "off"
+                   : mode == WIFI_STA ? "sta"
+                   : mode == WIFI_AP  ? "ap"
+                                      : "ap_sta");
     currentMode = mode;
     if (mode == WIFI_OFF)
       currentStatus = WL_DISCONNECTED;

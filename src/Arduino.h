@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -92,7 +93,8 @@ struct ESPMock {
   }
 
   uint32_t getFreeHeap() { return heapValue("CROSSPOINT_SIM_FREE_HEAP"); }
-  void restart() {}
+  // The simulator keeps running, but says so, so a test can tell "restarted" from "carried on".
+  void restart() { std::fprintf(stderr, "[SIM] RESTART requested\n"); }
   uint32_t getHeapSize() { return HEAP_SIZE; }
   uint32_t getMinFreeHeap() { return getFreeHeap(); }
   uint32_t getMaxAllocHeap() {

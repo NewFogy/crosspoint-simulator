@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <cstdio>
 
 typedef enum {
   ESP_RST_UNKNOWN,
@@ -15,6 +16,6 @@ typedef enum {
   ESP_RST_SDIO,
 } esp_reset_reason_t;
 
-inline void esp_restart() {}
+inline void esp_restart() { std::fprintf(stderr, "[SIM] RESTART requested\n"); }
 inline uint32_t esp_get_free_heap_size() { return 1000000; }
 inline esp_reset_reason_t esp_reset_reason() { return ESP_RST_POWERON; }
