@@ -272,6 +272,28 @@ struct WebSocketsServer::Impl {
   };
 
   int port;
+  HeaderValidator validator;
+  std::vector<std::string> mandatoryHeaders;
+
+  // The library's rule: every listed header must be present, and the validator sees the rest (not the ones the
+  // handshake itself consumes).
+  bool headersAccepted(const std::map<std::string, std::string> &headers) const {
+    for (const auto &name : mandatoryHeaders) {
+      if (headers.find(lower(name)) == headers.end())
+        return false;
+    }
+    if (!validator)
+      return true;
+    for (const auto &entry : headers) {
+      const std::string &name = entry.first;
+      if (name == "upgrade" || name == "connection" || name == "authorization" ||
+          name.rfind("sec-websocket-", 0) == 0)
+        continue;
+      if (!validator(String(name.c_str()), String(entry.second.c_str())))
+        return false;
+    }
+    return true;
+  }
   SimSocket fd = kSimInvalidSocket;
   std::atomic<bool> active{false};
   std::thread acceptThread;
@@ -329,6 +351,12 @@ WebSocketsServer::WebSocketsServer(int port)
     : impl_(std::make_unique<Impl>(port)) {}
 
 WebSocketsServer::~WebSocketsServer() { close(); }
+
+void WebSocketsServer::onValidateHttpHeader(HeaderValidator validator, const char *mandatoryHeaders[],
+                                            size_t mandatoryCount) {
+  impl_->validator = std::move(validator);
+  impl_->mandatoryHeaders.assign(mandatoryHeaders, mandatoryHeaders + mandatoryCount);
+}
 
 void WebSocketsServer::begin() {
   if (impl_->active)
@@ -407,6 +435,13 @@ void WebSocketsServer::begin() {
 
         const auto keyIt = headers.find("sec-websocket-key");
         if (keyIt == headers.end()) {
+          simCloseSocket(client);
+          return;
+        }
+
+        if (!impl_->headersAccepted(headers)) {
+          static const char refused[] = "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n";
+          sendAll(client, refused, sizeof(refused) - 1);
           simCloseSocket(client);
           return;
         }
